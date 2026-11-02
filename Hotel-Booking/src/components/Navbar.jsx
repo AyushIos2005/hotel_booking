@@ -1,21 +1,14 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
-import { useClerk, useUser, UserButton } from "@clerk/clerk-react";
+import { useAuth } from "../context/AuthContext";
+import UserMenu from "./UserMenu";
 
-// Custom Icon for UserButton Menu
-const BookIcon = () => (
-  <svg className="w-4 h-4 text-gray-700" aria-hidden="true" xmlns="http://www.w3.org" width="24" height="24" fill="none" viewBox="0 0 24 24">
-    <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 19V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v13H7a2 2 0 0 0-2 2Zm0 0a2 2 0 0 0 2 2h12M9 3v14m7 0v4" />
-  </svg>
-);
-
-const Navbar = () => {
+const Navbar = ({ onListHotel }) => {
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
-  const { openSignIn } = useClerk();
-  const { user } = useUser();
+  const { user, isOwner } = useAuth();
   const navigate = useNavigate();
 
   const navLinks = [
@@ -97,14 +90,14 @@ const Navbar = () => {
 
         {user && (
           <button 
-            onClick={() => navigate('/owner')} 
+            onClick={() => (isOwner ? navigate('/owner') : onListHotel?.())} 
             className={`border px-4 py-1 text-sm font-light rounded-full transition-all duration-300 ${
               isScrolled 
                 ? "border-gray-800 text-gray-800 hover:bg-gray-800 hover:text-white" 
                 : "border-white text-white hover:bg-white hover:text-gray-800"
             }`}
           >
-            Dashboard
+            {isOwner ? "Dashboard" : "List Your Hotel"}
           </button>
         )}
       </div>
@@ -120,18 +113,10 @@ const Navbar = () => {
         />
 
         {user ? (
-          <UserButton afterSignOutUrl="/">
-            <UserButton.MenuItems>
-              <UserButton.Action 
-                label="My Bookings" 
-                labelIcon={<BookIcon />} 
-                onClick={() => navigate('/my-bookings')} 
-              />
-            </UserButton.MenuItems>
-          </UserButton>
+          <UserMenu />
         ) : (
           <button
-            onClick={() => openSignIn()}
+            onClick={() => navigate("/login")}
             className={`px-8 py-2.5 rounded-full ml-4 font-medium transition-all duration-500 shadow-lg ${
               isScrolled 
                 ? "bg-black text-white hover:bg-gray-900" 
@@ -145,7 +130,7 @@ const Navbar = () => {
 
       {/* 4. Mobile Controls (Hamburger & Profile) */}
       <div className="flex items-center gap-4 md:hidden">
-        {user && <UserButton afterSignOutUrl="/" />}
+        {user && <UserMenu />}
         
         <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="focus:outline-none">
           <svg 
@@ -185,14 +170,14 @@ const Navbar = () => {
 
         {user ? (
           <button 
-            onClick={() => { navigate('/owner'); setIsMenuOpen(false); }} 
+            onClick={() => { isOwner ? navigate('/owner') : onListHotel?.(); setIsMenuOpen(false); }} 
             className="bg-black text-white px-10 py-3 rounded-full hover:bg-gray-900 transition-all duration-300"
           >
-            Go to Dashboard
+            {isOwner ? "Go to Dashboard" : "List Your Hotel"}
           </button>
         ) : (
           <button
-            onClick={() => { openSignIn(); setIsMenuOpen(false); }}
+            onClick={() => { navigate("/login"); setIsMenuOpen(false); }}
             className="bg-black text-white px-12 py-3 rounded-full hover:bg-gray-900 transition-all duration-300"
           >
             Login

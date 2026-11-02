@@ -1,12 +1,33 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Title from "../../components/Title";
-import { assets, dashboardDummyData } from "../../assets/assets";
+import { assets } from "../../assets/assets";
+import { api } from "../../api/api";
+import { useLiveEvent } from "../../api/socket";
 
 const Dashboard = () => {
-  const [dashboardData] = useState(dashboardDummyData);
+  const [dashboardData, setDashboardData] = useState({ totalBookings: 0, totalRevenue: 0, bookings: [] });
+  const [toast, setToast] = useState("");
+
+  const fetchData = useCallback(async () => {
+    try {
+      const { data } = await api.get("/bookings/hotel");
+      setDashboardData(data.dashboardData);
+    } catch { /* keep empty state */ }
+  }, []);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  // real-time: new booking / cancellation arrives over Socket.IO
+  useLiveEvent("booking:new", (b) => {
+    setToast(`${b.guestName} booked ${b.roomType}`);
+    setTimeout(() => setToast(""), 5000);
+    fetchData();
+  });
+  useLiveEvent("booking:cancelled", fetchData);
 
   return (
     <div className="px-4 md:px-10 py-6">
+      {toast && <div className="fixed top-4 right-4 z-50 bg-green-600 text-white px-4 py-2 rounded shadow-lg text-sm">🔔 {toast}</div>}
       {/* Page Title */}
       <Title
         align="left"
@@ -75,14 +96,14 @@ const Dashboard = () => {
             </thead>
 
             <tbody>
-              {dashboardData.bookings.map((item, index) => (
-                <tr key={index} className="border-t border-gray-200">
+              {dashboardData.bookings.map((item) => (
+                <tr key={item._id} className="border-t border-gray-200">
                   <td className="py-3 px-4 text-gray-700">
-                    {item.user.username}
+                    {item.user?.username}
                   </td>
 
                   <td className="py-3 px-4 text-gray-700 max-sm:hidden">
-                    {item.room.roomType}
+                    {item.room?.roomType}
                   </td>
 
                   <td className="py-3 px-4 text-gray-700 text-center">

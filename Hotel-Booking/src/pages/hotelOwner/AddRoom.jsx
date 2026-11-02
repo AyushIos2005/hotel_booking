@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import Title from '../../components/Title'
 import { assets } from '../../assets/assets'
+import { api, errMsg } from '../../api/api'
 
 const AddRoom = () => {
 
@@ -14,9 +15,10 @@ const AddRoom = () => {
 
     const [inputs,setInputs] = useState({
         roomType : '',
+       description: '',
        pricePerNight:0,
        amenities:{
-        'Free Wifi' : false,
+        'Free WiFi' : false,
         'Free Breakfast' : false,
         'Room Service' : false,
         'Mountain View' : false,
@@ -25,9 +27,47 @@ const AddRoom = () => {
        } 
     })
 
+    const [busy, setBusy] = useState(false)
+    const [aiBusy, setAiBusy] = useState(false)
+    const [msg, setMsg] = useState({ type: '', text: '' })
+
+    const selectedAmenities = () => Object.keys(inputs.amenities).filter((k) => inputs.amenities[k])
+
+    const generateDescription = async () => {
+        if (!inputs.roomType) return setMsg({ type: 'err', text: 'Select a room type first' })
+        setAiBusy(true); setMsg({ type: '', text: '' })
+        try {
+            const { data } = await api.post('/ai/generate-description', {
+                roomType: inputs.roomType, amenities: selectedAmenities(), pricePerNight: Number(inputs.pricePerNight),
+            })
+            setInputs((i) => ({ ...i, description: data.description || '' }))
+        } catch (e) { setMsg({ type: 'err', text: errMsg(e) }) }
+        finally { setAiBusy(false) }
+    }
+
+    const onSubmit = async (e) => {
+        e.preventDefault()
+        setMsg({ type: '', text: '' })
+        if (!inputs.roomType || !(Number(inputs.pricePerNight) > 0) || !Object.values(images).some(Boolean))
+            return setMsg({ type: 'err', text: 'Please fill all details and upload at least one image' })
+        const fd = new FormData()
+        fd.append('roomType', inputs.roomType)
+        fd.append('pricePerNight', inputs.pricePerNight)
+        fd.append('description', inputs.description)
+        fd.append('amenities', JSON.stringify(selectedAmenities()))
+        Object.values(images).filter(Boolean).forEach((f) => fd.append('images', f))
+        setBusy(true)
+        try {
+            await api.post('/rooms', fd)
+            setMsg({ type: 'ok', text: 'Room added successfully' })
+            setInputs({ roomType: '', description: '', pricePerNight: 0, amenities: { 'Free WiFi': false, 'Free Breakfast': false, 'Room Service': false, 'Mountain View': false, 'Pool Access': false } })
+            setImages({ 1: null, 2: null, 3: null, 4: null })
+        } catch (e) { setMsg({ type: 'err', text: errMsg(e) }) }
+        finally { setBusy(false) }
+    }
 
   return (
-        <form>
+        <form onSubmit={onSubmit}>
             <Title align='left' font='outfit' title='Add Room' subTitle='Fill in the details carefully and accurate room details, pricing, and amenities, to enhance the user booking experience.'/>
             {/* Upload Area For Image */}
 
@@ -47,7 +87,7 @@ const AddRoom = () => {
 
             <div className='flex-1 max-w-48'>
                 <p className='text-gray-800 mt-4 '>Room Type</p>
-                <select value={inputs.roomType} onClick={e => setInputs({...inputs,roomType:e.target.value})} 
+                <select value={inputs.roomType} onChange={e => setInputs({...inputs,roomType:e.target.value})} 
                  className='boarder opacity-70 border-gray-300 mt-1 rounded p-2 w-full'>
                     <option value="">Select Room Type</option>
                     <option value="Single Bed">Single Bed</option>
@@ -81,9 +121,21 @@ const AddRoom = () => {
                         </div>
                 ))}
             </div>
-            <button className='bg-primary text-white px-8 py-2 rounded mt-8 cursor-pointer'>
-            
-                Add Room
+
+            <p className='text-gray-800 mt-4'>Description <span className='text-xs text-gray-400'>(optional)</span></p>
+            <textarea rows={4} value={inputs.description} onChange={e => setInputs({...inputs, description: e.target.value})}
+                className='border border-gray-300 rounded p-2 w-full max-w-lg mt-1' placeholder='Describe the room…' />
+            <div>
+                <button type='button' onClick={generateDescription} disabled={aiBusy}
+                    className='text-sm text-blue-600 hover:underline disabled:opacity-60 cursor-pointer'>
+                    {aiBusy ? 'Generating…' : '✨ Generate with AI'}
+                </button>
+            </div>
+
+            {msg.text && <p className={`mt-4 text-sm ${msg.type === 'ok' ? 'text-green-600' : 'text-red-500'}`}>{msg.text}</p>}
+
+            <button disabled={busy} className='bg-primary disabled:opacity-60 text-white px-8 py-2 rounded mt-6 cursor-pointer'>
+                {busy ? 'Adding…' : 'Add Room'}
             </button>
         </form>
   )

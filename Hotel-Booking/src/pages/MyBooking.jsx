@@ -1,10 +1,29 @@
 import React from "react";
 import Title from "../components/Title.jsx";
-import { assets, userBookingsDummyData } from "../assets/assets.js"; 
-import { useState } from "react";
+import { assets } from "../assets/assets.js";
+import { useCallback, useEffect, useState } from "react";
+import { api, errMsg } from "../api/api";
 
 const MyBooking = () => {
-    const [ bookings , setBookings ] = useState(userBookingsDummyData)
+    const [bookings, setBookings] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const load = useCallback(async () => {
+      try {
+        const { data } = await api.get("/bookings/user");
+        setBookings(data.bookings || []);
+      } catch (e) { setError(errMsg(e)); }
+      finally { setLoading(false); }
+    }, []);
+
+    useEffect(() => { load(); }, [load]);
+
+    const cancel = async (id) => {
+      if (!window.confirm("Cancel this booking?")) return;
+      try { await api.patch(`/bookings/${id}/cancel`); load(); }
+      catch (e) { alert(errMsg(e)); }
+    };
 
 
   return (
@@ -26,11 +45,14 @@ const MyBooking = () => {
           <div className="w-1/3">Payment</div>
         </div>
 
-            {bookings.map((booking)=>(
+            {loading && <p className="py-10 text-gray-400">Loading…</p>}
+            {error && <p className="py-10 text-red-500">{error}</p>}
+            {!loading && !error && bookings.length === 0 && <p className="py-10 text-gray-500">No bookings yet.</p>}
+            {bookings.filter((b) => b.room && b.hotel).map((booking)=>(
                 <div key={booking._id} className="grid grid-cols-1 md:grid-cols-[3fr_2fr_1fr] w-full border-b border-gray-300 py-6 first:border-t">
                     {/* Hotel Details */}
                     <div className="flex flex-col md:flex-row">
-                        <img src={booking.room.images[0]} alt="hotel-img" className="min-md:w-44 rounded shadow object-cover" />
+                        <img src={booking.room.images?.[0]} alt="hotel-img" className="min-md:w-44 rounded shadow object-cover" />
                         <div className="flex flex-col gap-1.5 max-md:mt-3 min-md:ml-4">
                           <p className="font-playfair text-2xl"> {booking.hotel.name} 
                           <span className="font-inter text-sm">({booking.room.roomType})</span>
@@ -80,9 +102,11 @@ const MyBooking = () => {
 
                         </div>
 
-                        {!booking.isPaid && (
-                          <button className="px-4 py-1.5 mt-4 text-xs border border-gray-400 rounded-full hover:bg-gray-50 transition-all cursor-pointer">
-                            Pay Now
+                        <p className="text-xs text-gray-500 mt-2 capitalize">{booking.status}</p>
+
+                        {booking.status !== "cancelled" && (
+                          <button onClick={() => cancel(booking._id)} className="px-4 py-1.5 mt-3 text-xs border border-red-300 text-red-500 rounded-full hover:bg-red-50 transition-all cursor-pointer">
+                            Cancel Booking
                           </button>
                         )}
 

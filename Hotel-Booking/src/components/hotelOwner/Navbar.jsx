@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { assets } from '../../assets/assets'
-import { UserButton } from '@clerk/clerk-react'
+import UserMenu from '../UserMenu'
 
 const Navbar = () => {
   return (
@@ -11,7 +11,7 @@ const Navbar = () => {
         <img src={assets.logo2} alt="logo" className='h-20' />
 
     </Link>
-    <UserButton/>
+    <UserMenu />
       
     </div>
   )

@@ -1,8 +1,27 @@
-import React from "react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api/api";
+import { useAuth } from "../context/AuthContext";
 import heroImg from "../assets/heroImage.png"; // ✅ correct import
 import { assets, cities } from "../assets/assets";
 
 const Hero = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [destination, setDestination] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+
+  const onSearch = async (e) => {
+    e.preventDefault();
+    const city = destination.trim();
+    if (user) api.post("/user/store-recent-search", { recentSearchedCity: city }).catch(() => {});
+    const qs = new URLSearchParams({ city });
+    if (checkIn && checkOut) { qs.set("checkIn", checkIn); qs.set("checkOut", checkOut); }
+    navigate(`/rooms?${qs.toString()}`);
+    window.scrollTo(0, 0);
+  };
+
   return (
     <div
       className="relative flex flex-col items-start justify-center px-6 md:px-16 lg:px-24 xl:px-32 text-white bg-no-repeat bg-cover bg-center h-screen"
@@ -23,7 +42,7 @@ const Hero = () => {
       </p>
 
       {/* Form */}
-      <form className="bg-white text-gray-500 rounded-lg px-6 py-4 mt-8 flex flex-col md:flex-row max-md:items-start gap-4 max-md:mx-auto mt-8 w-full max-w-4xl">
+      <form onSubmit={onSearch} className="bg-white text-gray-500 rounded-lg px-6 py-4 mt-8 flex flex-col md:flex-row max-md:items-start gap-4 max-md:mx-auto mt-8 w-full max-w-4xl">
         <div>
           <div className="flex items-center gap-2">
             <svg
@@ -50,11 +69,12 @@ const Hero = () => {
             type="text"
             className="rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
             placeholder="Type here"
+            list="cityList"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
             required
           />
-            {/* id="destinationInput" */}
-            {/* id="destinationInput" */}
-          <datalist id="destinationInput">
+            <datalist id="cityList">
              {cities.map((city, index)=>(
                     <option value={city} key={index}></option>
              ))}
@@ -70,6 +90,8 @@ const Hero = () => {
           <input
             id="checkIn"
             type="date"
+            value={checkIn}
+            onChange={(e) => setCheckIn(e.target.value)}
             className="rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
           />
         </div>
@@ -82,6 +104,8 @@ const Hero = () => {
           <input
             id="checkOut"
             type="date"
+            value={checkOut}
+            onChange={(e) => setCheckOut(e.target.value)}
             className="rounded border border-gray-200 px-3 py-1.5 mt-1.5 text-sm outline-none"
           />
         </div>

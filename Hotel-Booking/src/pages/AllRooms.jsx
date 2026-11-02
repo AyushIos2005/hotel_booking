@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { assets, facilityIcons, roomsDummyData } from "../assets/assets";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { facilityIcons } from "../assets/assets";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { api } from "../api/api";
+import { useLiveEvent } from "../api/socket";
 
 // ✅ FIXED: Proper CheckBox component with state handling
 const CheckBox = ({ label, selected = false, onChange = () => {} }) => {
@@ -35,6 +37,10 @@ const RadioButton = ({ label, selected = false, onChange = () => {} }) => {
 
 const AllRooms = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const city = searchParams.get("city") || "";
+  const checkIn = searchParams.get("checkIn") || "";
+  const checkOut = searchParams.get("checkOut") || "";
   const [openFilters, setOpenFilters] = useState(false);
 
   // ✅ FIXED: Filter states
@@ -46,8 +52,31 @@ const AllRooms = () => {
   const priceRanges = ["0 to 500", "500 to 1000", "1000 to 2000", "2000 to 3000"];
   const sortOptions = ["Price Low to High", "Price High to Low", "Newest First"];
 
-  // Data fallback
-  const rooms = roomsDummyData || [];
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const sortMap = { "Price Low to High": "price-asc", "Price High to Low": "price-desc", "Newest First": "newest" };
+
+  const fetchRooms = useCallback(async () => {
+    // several price ranges can be ticked: send the overall min..max covering all of them
+    const nums = selectedPriceRanges.flatMap((r) => r.split(" to ").map(Number));
+    const params = { sort: sortMap[selectedSortOption] };
+    if (city) params.city = city;
+    if (checkIn && checkOut) { params.checkIn = checkIn; params.checkOut = checkOut; }
+    if (selectedRoomTypes.length) params.roomType = selectedRoomTypes.join(",");
+    if (nums.length) { params.minPrice = Math.min(...nums); params.maxPrice = Math.max(...nums); }
+    try {
+      const { data } = await api.get("/rooms", { params });
+      setRooms(data.rooms || []);
+    } catch { setRooms([]); }
+    finally { setLoading(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city, checkIn, checkOut, selectedRoomTypes, selectedPriceRanges, selectedSortOption]);
+
+  useEffect(() => { fetchRooms(); }, [fetchRooms]);
+  useLiveEvent("room:created", fetchRooms);
+  useLiveEvent("room:updated", fetchRooms);
+  useLiveEvent("room:deleted", fetchRooms);
 
   // Filter handlers
   const handleRoomTypeChange = (checked, roomType) => {
@@ -81,7 +110,7 @@ const AllRooms = () => {
         {/* Heading */}
         <div className="mb-12 text-center lg:text-left">
           <h1 className="font-playfair text-4xl md:text-[40px] text-gray-800">
-            Hotel Rooms
+            Hotel Rooms{city && <span className="text-gray-500"> in {city}</span>}
           </h1>
           <p className="text-sm md:text-base text-gray-500 mt-2 max-w-[700px] mx-auto lg:mx-0">
             Take advantage of our limited-time offers and special packages
@@ -91,7 +120,9 @@ const AllRooms = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Rooms List */}
           <div className="w-full lg:w-3/4 order-2 lg:order-1">
-            {rooms.length === 0 ? (
+            {loading ? (
+              <div className="text-center py-20 text-gray-400">Loading rooms…</div>
+            ) : rooms.length === 0 ? (
               <div className="text-center py-20">
                 <h2 className="text-2xl font-bold text-gray-500 mb-4">No Rooms Available</h2>
                 <p className="text-gray-400">Check back later for amazing hotel deals!</p>
