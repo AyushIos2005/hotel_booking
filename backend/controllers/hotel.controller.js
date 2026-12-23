@@ -1,4 +1,5 @@
 import Hotel from "../models/Hotel.js";
+import Partner from "../models/Partner.js";
 
 export const registerHotel = async (req, res) => {
   const { name, address, contact, city } = req.body;
@@ -7,6 +8,10 @@ export const registerHotel = async (req, res) => {
 
   if (await Hotel.exists({ owner: req.user._id }))
     return res.status(409).json({ success: false, message: "Hotel already registered" });
+
+  // Becoming an owner needs an admin-approved partner application for this account's verified email
+  if (!(await Partner.exists({ email: req.user.email, status: "approved" })))
+    return res.status(403).json({ success: false, code: "PARTNER_APPROVAL_REQUIRED", message: "Apply on Partner With Us using your account email. You can register after an admin approves it." });
 
   const hotel = await Hotel.create({ name, address, contact: String(contact), city, owner: req.user._id });
   req.user.role = "hotelOwner";

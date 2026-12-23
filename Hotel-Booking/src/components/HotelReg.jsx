@@ -57,7 +57,7 @@ const HotelReg = ({ onClose }) => {
                 </select>
             </div>
 
-            {error && <p className='text-red-500 text-sm mt-3 mr-auto'>{error}</p>}
+            {error && <p className='text-red-500 text-sm mt-3 mr-auto'>{error} <a href='/partners' className='underline'>Partner With Us</a></p>}
 
             <button disabled={busy} className='bg-indigo-500 hover:bg-indigo-600 disabled:opacity-60 transition-all text-white mr-auto px-6 py-2 rounded cursor-pointer mt-6'>
                 {busy ? 'Registering…' : 'Register'}

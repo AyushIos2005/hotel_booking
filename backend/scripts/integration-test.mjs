@@ -113,6 +113,9 @@ const login = async (c, email, pw) => { await freshOtp(); const a = await c.post
 t("RBAC: user blocked from admin API (403)", (await u.get("/admin/users")).status === 403);
 t("RBAC: user blocked from owner rooms (403)", (await u.get("/rooms/owner")).status === 403);
 t("RBAC: anonymous blocked (401)", (await new Client().get("/bookings/user")).status === 401);
+t("RBAC: unapproved user cannot become owner (403)", (await u.post("/hotels", { name: "X", address: "1 Road", contact: "9999999999", city: "Kolkata" })).status === 403);
+const { default: Partner } = await import("../models/Partner.js");
+await Partner.create({ name: "O", email: (await u.get("/auth/me")).body.user.email, phone: "9999999999", companyName: "Taj Test", address: "1 Road", city: "Kolkata", state: "WB", country: "India", zipCode: "700001", numberOfRooms: 1, status: "approved" });
 r = await u.post("/hotels", { name: "Taj Test", address: "1 Road", contact: "9999999999", city: "Kolkata" });
 t("hotel register -> role becomes hotelOwner", r.status === 201 && (await u.get("/auth/me")).body.user.role === "hotelOwner", JSON.stringify(r.body));
 t("RBAC: owner can now list own rooms", (await u.get("/rooms/owner")).status === 200);
