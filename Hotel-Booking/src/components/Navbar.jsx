@@ -1,3 +1,4 @@
+import { api } from "../api/api";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
@@ -8,8 +9,20 @@ const Navbar = ({ onListHotel }) => {
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, isAdmin, can } = useAuth();
+  const [adminHasHotel, setAdminHasHotel] = React.useState(false);
+  React.useEffect(() => {
+    setAdminHasHotel(false);
+    if (isAdmin) api.get("/hotels/mine").then(({ data }) => setAdminHasHotel(!!data.hotel)).catch(() => {});
+  }, [user?._id, isAdmin]);
+  const hasDashboard = isOwner || adminHasHotel;
   const navigate = useNavigate();
+
+  // One list drives both the desktop and mobile menus
+  const actions = [];
+  if (isAdmin) actions.push({ label: "Admin Dashboard", run: () => navigate("/admin") });
+  if (hasDashboard) actions.push({ label: isAdmin ? "My Hotel" : "Dashboard", run: () => navigate("/owner") });
+  else if (can("hotel:register")) actions.push({ label: "List Your Hotel", run: () => onListHotel?.() });
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -88,18 +101,19 @@ const Navbar = ({ onListHotel }) => {
           </Link>
         ))}
 
-        {user && (
-          <button 
-            onClick={() => (isOwner ? navigate('/owner') : onListHotel?.())} 
+        {actions.map((action) => (
+          <button
+            key={action.label}
+            onClick={action.run}
             className={`border px-4 py-1 text-sm font-light rounded-full transition-all duration-300 ${
-              isScrolled 
-                ? "border-gray-800 text-gray-800 hover:bg-gray-800 hover:text-white" 
+              isScrolled
+                ? "border-gray-800 text-gray-800 hover:bg-gray-800 hover:text-white"
                 : "border-white text-white hover:bg-white hover:text-gray-800"
             }`}
           >
-            {isOwner ? "Dashboard" : "List Your Hotel"}
+            {action.label}
           </button>
-        )}
+        ))}
       </div>
 
       {/* 3. Desktop Auth & Search */}
@@ -125,6 +139,9 @@ const Navbar = ({ onListHotel }) => {
           >
             Login
           </button>
+        )}
+        {!user && (
+          <Link to="/register" className={`font-medium ${isScrolled ? "text-gray-800" : "text-white"}`}>Register</Link>
         )}
       </div>
 
@@ -168,21 +185,25 @@ const Navbar = ({ onListHotel }) => {
           </Link>
         ))}
 
-        {user ? (
-          <button 
-            onClick={() => { isOwner ? navigate('/owner') : onListHotel?.(); setIsMenuOpen(false); }} 
+        {actions.map((action) => (
+          <button
+            key={action.label}
+            onClick={() => { action.run(); setIsMenuOpen(false); }}
             className="bg-black text-white px-10 py-3 rounded-full hover:bg-gray-900 transition-all duration-300"
           >
-            {isOwner ? "Go to Dashboard" : "List Your Hotel"}
+            {action.label}
           </button>
-        ) : (
+        ))}
+
+        {!user && (<>
           <button
             onClick={() => { navigate("/login"); setIsMenuOpen(false); }}
             className="bg-black text-white px-12 py-3 rounded-full hover:bg-gray-900 transition-all duration-300"
           >
             Login
           </button>
-        )}
+          <Link to="/register" onClick={() => setIsMenuOpen(false)}>Register</Link>
+        </>)}
       </div>
     </nav>
   );

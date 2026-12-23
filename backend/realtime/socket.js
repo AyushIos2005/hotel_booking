@@ -40,7 +40,7 @@ export const initSocket = (httpServer) => {
     if (userId) {
       socket.join(`user:${userId}`);
       try {
-        const hotel = socket.data.role === "hotelOwner" && (await Hotel.findOne({ owner: userId }).select("_id"));
+        const hotel = ["hotelOwner", "admin"].includes(socket.data.role) && (await Hotel.findOne({ owner: userId }).select("_id"));
         if (hotel) socket.join(`hotel:${hotel._id}`);
       } catch (e) { console.error("socket owner lookup failed:", e.message); }
     }

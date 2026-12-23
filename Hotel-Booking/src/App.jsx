@@ -60,7 +60,7 @@ const App = () => {
           <Route path="/my-bookings" element={<RequireRole><MyBooking /></RequireRole>} />
 
           {/* Owner Routes */}
-          <Route path="/owner" element={<RequireRole roles={["hotelOwner"]}><Layout /></RequireRole>}>
+          <Route path="/owner" element={<RequireRole roles={["hotelOwner", "admin"]}><Layout /></RequireRole>}>
             <Route index element={<Dashboard />} />
             <Route path="add-room" element={<AddRoom />} />
             <Route path="list-room" element={<ListRoom />} />

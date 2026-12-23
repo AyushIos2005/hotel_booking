@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { authConfig as cfg } from "../config/auth.js";
-import { PERMISSIONS } from "../config/rbac.js";
+import Partner from "../models/Partner.js";
+import { PERMISSIONS, ROLES } from "../config/rbac.js";
 import { HttpError, asStr, normEmail, isEmail, passwordError } from "../utils/helpers.js";
 import { sendOtp, verifyOtp, hasPendingOtp } from "../services/otp.service.js";
 import { createCaptcha, requireCaptcha } from "../services/captcha.service.js";
@@ -16,7 +17,13 @@ export const safeUser = (u) => ({
   _id: u._id, username: u.username, email: u.email, image: u.image, role: u.role,
   isVerified: u.isVerified, createdAt: u.createdAt,
 });
-const sessionPayload = (u) => ({ success: true, user: safeUser(u), permissions: PERMISSIONS[u.role] || [] });
+// Effective permissions: a plain user only gets hotel:register once their partner application is approved
+const sessionPayload = async (u) => {
+  let permissions = PERMISSIONS[u.role] || [];
+  if (u.role === ROLES.USER && !(await Partner.exists({ email: u.email, status: "approved" }).catch(() => null)))
+    permissions = permissions.filter((p) => p !== "hotel:register");
+  return { success: true, user: safeUser(u), permissions };
+};
 const hash = (pw) => bcrypt.hash(pw, cfg.bcryptRounds);
 const generic = (message) => ({ success: true, message });
 
@@ -74,7 +81,7 @@ export const verifyEmail = async (req, res) => {
   if (!user) throw new HttpError(400, "Invalid or expired code. Request a new one if needed");
   await issueSession(req, res, user);
   notify(user.email, welcomeMail({ name: user.username }));
-  res.json({ ...sessionPayload(user), message: "Email verified" });
+  res.json({ ...(await sessionPayload(user)), message: "Email verified" });
 };
 
 // ---------------- login (step 1: password) ----------------
@@ -131,7 +138,7 @@ const finishLogin = async (req, res, user) => {
   await issueSession(req, res, user);
   const { ip, userAgent } = clientMeta(req);
   notify(user.email, loginAlertMail({ name: user.username, ip, userAgent, time: now })); // login notification email
-  res.json({ ...sessionPayload(user), message: "Logged in" });
+  res.json({ ...(await sessionPayload(user)), message: "Logged in" });
 };
 
 // ---------------- resend OTP ----------------
@@ -207,11 +214,11 @@ export const confirmPasswordChange = async (req, res) => {
 };
 
 // ---------------- session ----------------
-export const me = (req, res) => res.json(sessionPayload(req.user));
+export const me = async (req, res) => res.json(await sessionPayload(req.user));
 
 export const refresh = async (req, res) => {
   const user = await rotateSession(req, res);
-  res.json(sessionPayload(user));
+  res.json(await sessionPayload(user));
 };
 
 export const logout = async (req, res) => {

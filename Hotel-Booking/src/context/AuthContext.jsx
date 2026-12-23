@@ -35,6 +35,14 @@ export const AuthProvider = ({ children }) => {
   // call after anything that changes the role (e.g. registering a hotel turns the user into hotelOwner)
   const refreshUser = useCallback(async () => apply((await api.get("/auth/me")).data), [apply]);
 
+  // pick up role or approval changes made elsewhere when the tab is focused again
+  useEffect(() => {
+    if (!user?._id) return;
+    const sync = () => refreshUser().catch(() => {});
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [user?._id, refreshUser]);
+
   const value = useMemo(
     () => ({
       user, loading, permissions, role: user?.role, isLoggedIn: !!user,
