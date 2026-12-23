@@ -17,7 +17,7 @@ const owner = [
 const admin = [
   "profile:read", "profile:update", "ai:use",
   "admin:stats:read", "admin:users:read", "admin:users:role", "admin:users:status",
-  "admin:hotels:read", "admin:bookings:read",
+  "admin:hotels:read", "admin:partners:read", "admin:partners:update", "admin:bookings:read",
 ];
 
 export const PERMISSIONS = { [ROLES.USER]: user, [ROLES.OWNER]: owner, [ROLES.ADMIN]: admin };

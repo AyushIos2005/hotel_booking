@@ -15,7 +15,7 @@ const Navbar = ({ onListHotel }) => {
     { name: "Home", path: "/" },
     { name: "Hotels", path: "/rooms" },
     { name: "Experience", path: "/" },
-    { name: "About", path: "/" },
+    { name: "About", path: "/about" },
   ];
 
   // Scroll effect to change navbar background & text color

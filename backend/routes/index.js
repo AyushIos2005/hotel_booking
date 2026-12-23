@@ -10,6 +10,8 @@ import * as hotel from "../controllers/hotel.controller.js";
 import * as room from "../controllers/room.controller.js";
 import * as booking from "../controllers/booking.controller.js";
 import * as ai from "../controllers/ai.controller.js";
+import * as newsletter from "../controllers/newsletter.controller.js";
+import * as partner from "../controllers/registerPartner.controller.js";
 
 const router = Router();
 const limiter = (limit, windowMs, message) =>
@@ -34,7 +36,7 @@ router.post("/auth/login/verify", authLimiter, h(auth.verifyLogin));
 router.post("/auth/resend-otp", authLimiter, h(auth.resendOtp));
 router.post("/auth/forgot-password", authLimiter, h(auth.forgotPassword));
 router.post("/auth/reset-password", authLimiter, h(auth.resetPassword));
-router.post("/auth/refresh", authLimiter, h(auth.refresh));
+router.post("/auth/refresh", limiter(200, 15 * 60 * 1000, "Too many session refreshes"), h(auth.refresh));
 router.post("/auth/logout", h(auth.logout));
 // ---------- auth (logged in) ----------
 router.get("/auth/me", h(protect), h(auth.me));
@@ -79,5 +81,14 @@ router.post("/ai/chat", aiLimiter, h(optionalAuth), h(ai.aiChat));
 router.post("/ai/generate-description", aiLimiter, ...owner("ai:owner"), h(ai.generateRoomDescription));
 router.get("/ai/recommendations", aiLimiter, ...can("ai:use"), h(ai.getRecommendations));
 router.get("/ai/owner-insights", aiLimiter, ...owner("ai:owner"), h(ai.getOwnerInsights));
+
+// ---------- newsletter + partner (public, own rate limits so they don't use up login attempts) ----------
+const formLimiter = () => limiter(Number(process.env.FORM_RATE_LIMIT) || 10, 15 * 60 * 1000, "Too many submissions, please try again later");
+router.post("/newsletter/subscribe", formLimiter(), h(newsletter.subscribeNewsletter));
+router.post("/newsletter/unsubscribe", formLimiter(), h(newsletter.unsubscribeNewsletter));
+router.post("/partner/register", formLimiter(), h(partner.registerPartner));
+router.get("/partner/admin", ...can("admin:partners:read"), h(partner.listPartners));
+router.get("/partner/admin/:id", ...can("admin:partners:read"), h(partner.getPartner));
+router.patch("/partner/admin/:id/status", ...can("admin:partners:update"), h(partner.updatePartnerStatus));
 
 export default router;

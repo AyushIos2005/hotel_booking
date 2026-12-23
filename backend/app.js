@@ -19,6 +19,7 @@ app.use(
 app.use(express.json({ limit: "1mb" }));
 if (process.env.NODE_ENV !== "test") app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(cookieParser());
+app.use((req, _res, next) => { req.body ??= {}; next(); }); // Express 5 leaves it undefined without a JSON body
 
 app.use("/api", routes);
 app.use(notFound);

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home";
 import Footer from "./components/Footer";
 import AllRooms from "./pages/AllRooms";
@@ -14,12 +14,19 @@ import ListRoom from "./pages/hotelOwner/ListRoom";
 import { Login, Register, ForgotPassword, ChangePassword } from "./pages/auth/AuthPages";
 import RequireRole from "./components/RequireRole";
 import AIChatWidget from "./components/AIChatWidget";
+import Partners from "./pages/Partners";
+import AdminPartners from "./pages/AdminPartners";
+import Unsubscribe from "./pages/Unsubscribe";
+import InfoPage from "./pages/InfoPage";
+import { PAGES } from "./pages/infoContent";
 
 const App = () => {
   const location = useLocation();
   const isOwnerPath = location.pathname.startsWith("/owner");
   const isAuthPath = ["/login", "/register", "/forgot-password"].includes(location.pathname);
   const [showHotelReg, setShowHotelReg] = useState(false);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
 
   return (
     <div>
@@ -33,6 +40,15 @@ const App = () => {
           <Route path="/" element={<Home />} />
           <Route path="/rooms" element={<AllRooms />} />
           <Route path="/rooms/:id" element={<RoomDetails />} />
+
+          {/* Company, support, legal */}
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
+          <Route path="/partners" element={<Partners />} />
+          {Object.keys(PAGES).map((slug) => <Route key={slug} path={`/${slug}`} element={<InfoPage slug={slug} />} />)}
+
+          {/* Admin (server enforces RBAC; this only hides UI) */}
+          <Route path="/admin" element={<Navigate to="/admin/partners" replace />} />
+          <Route path="/admin/partners" element={<RequireRole roles={["admin"]}><AdminPartners /></RequireRole>} />
 
           {/* Auth */}
           <Route path="/login" element={<Login />} />

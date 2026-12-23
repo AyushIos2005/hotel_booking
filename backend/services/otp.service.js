@@ -64,7 +64,8 @@ export const verifyOtp = async ({ email, purpose, code }) => {
   );
   if (!doc) throw bad;
   if (!safeEqual(doc.codeHash, hashCode(code, email, purpose))) throw bad;
-  await Otp.deleteOne({ _id: doc._id }); // single use
+  const { deletedCount } = await Otp.deleteOne({ _id: doc._id }); // single use
+  if (!deletedCount) throw bad; // a parallel request consumed it first
 };
 
 export const hasPendingOtp = (email, purpose) =>

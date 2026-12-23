@@ -1,4 +1,5 @@
 import React from "react";
+import NewsletterForm from "./NewsletterForm";
 
 const NewsLetter = () => {
   return (
@@ -14,16 +15,7 @@ const NewsLetter = () => {
             exclusive offers, and travel inspiration.
           </p>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mt-8">
-            <input
-              className="py-2.5 px-3 w-full outline-none focus:border-indigo-500/60 transition border border-gray-500/30 rounded-md"
-              type="email"
-              placeholder="Enter your email"
-            />
-            <button className="bg-indigo-500 hover:bg-indigo-600 transition-all px-6 py-2.5 rounded-md text-white font-medium w-full sm:w-auto">
-              Subscribe
-            </button>
-          </div>
+          <NewsletterForm />
         </div>
 
         <div className="space-y-4 md:max-w-48">

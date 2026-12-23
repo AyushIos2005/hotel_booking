@@ -51,13 +51,14 @@ export const register = async (req, res) => {
   if (user?.isVerified) throw new HttpError(409, "An account with this email already exists");
 
   const passwordHash = await hash(password);
+  // Send first: if the cooldown refuses, an unverified account's password must not be overwritten
+  await sendOtp({ email, purpose: "register", name: username });
   if (user) { // earlier sign-up never verified: let them retry with new details
     user.username = username; user.passwordHash = passwordHash;
     await user.save();
   } else {
     await User.create({ username, email, passwordHash, expireAt: new Date(Date.now() + 24 * 3600_000) });
   }
-  await sendOtp({ email, purpose: "register", name: username });
   res.status(201).json({ success: true, message: "Verification code sent to your email", email });
 };
 
@@ -92,11 +93,10 @@ export const login = async (req, res) => {
   const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH); // same cost whether or not the user exists
   if (!user || !ok) {
     if (user) {
-      const attempts = user.failedLoginAttempts + 1;
-      const lock = attempts >= cfg.maxFailedLogins;
-      await User.updateOne({ _id: user._id }, lock
-        ? { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + cfg.lockMinutes * 60_000) }
-        : { failedLoginAttempts: attempts });
+      // atomic increment so parallel guesses cannot slip past the lockout
+      const upd = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLoginAttempts: 1 } }, { returnDocument: "after" });
+      if (upd?.failedLoginAttempts >= cfg.maxFailedLogins)
+        await User.updateOne({ _id: user._id }, { failedLoginAttempts: 0, lockUntil: new Date(Date.now() + cfg.lockMinutes * 60_000) });
     }
     throw new HttpError(401, "Invalid email or password");
   }

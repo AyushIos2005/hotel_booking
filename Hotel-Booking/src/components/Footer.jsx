@@ -1,5 +1,7 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import { assets } from '../assets/assets'
+import NewsletterForm from './NewsletterForm'
 
 const Footer = () => {
   return (
@@ -28,22 +30,23 @@ const Footer = () => {
                 <div>
                     <p className= 'font-playfair text-lg text-gray-800'>COMPANY</p>
                     <ul className='mt-3 flex flex-col gap-2 text-sm'>
-                        <li><a href="#">About</a></li>
-                        <li><a href="#">Careers</a></li>
-                        <li><a href="#">Press</a></li>
-                        <li><a href="#">Blog</a></li>
-                        <li><a href="#">Partners</a></li>
+                        <li><Link to="/about">About Us</Link></li>
+                        <li><Link to="/careers">Careers</Link></li>
+                        <li><Link to="/press">Press & Media</Link></li>
+                        <li><Link to="/blog">Travel Blog</Link></li>
+                        <li><Link to="/partners">Partner With Us</Link></li>
                     </ul>
                 </div>
 
                 <div>
                     <p className='font-playfair text-lg text-gray-800'>SUPPORT</p>
                     <ul className='mt-3 flex flex-col gap-2 text-sm'>
-                        <li><a href="#">Help Center</a></li>
-                        <li><a href="#">Safety Information</a></li>
-                        <li><a href="#">Cancellation Options</a></li>
-                        <li><a href="#">Contact Us</a></li>
-                        <li><a href="#">Accessibility</a></li>
+                        <li><Link to="/help">Help Center</Link></li>
+                        <li><Link to="/faqs">FAQs</Link></li>
+                        <li><Link to="/safety">Safety Information</Link></li>
+                        <li><Link to="/cancellation-policy">Cancellation & Refunds</Link></li>
+                        <li><Link to="/contact">Contact Us</Link></li>
+                        <li><Link to="/accessibility">Accessibility</Link></li>
                     </ul>
                 </div>
 
@@ -52,23 +55,18 @@ const Footer = () => {
                     <p className='mt-3 text-sm'>
                         Subscribe to our newsletter for inspiration and special offers.
                     </p>
-                    <div className='flex items-center mt-4'>
-                        <input type="text" className='bg-white rounded-l border border-gray-300 h-9 px-3 outline-none' placeholder='Your email' />
-                        <button className='flex items-center justify-center bg-black h-9 w-9 aspect-square rounded-r'>
-                            {/* Arrow icon */}
-                            <img src={assets.arrowIcon} alt="arrow-icon" className='w-3 invert' />
-                             </button>
-                    </div>
+                    <NewsletterForm />
                 </div>
             </div>
             <hr className='border-gray-300 mt-8' />
             <div className='flex flex-col md:flex-row gap-2 items-center justify-between py-5'>
                 <p>© {new Date().getFullYear()} VGI|QuickStay. All rights reserved.</p>
-                <ul className='flex items-center gap-4'>
-                    <li><a href="#">Privacy</a></li>
-                    <li><a href="#">Terms</a></li>
-                    <li><a href="#">Sitemap</a></li>
-                </ul>
+                <ul className='flex items-center gap-4 flex-wrap'>
+                        <li><Link to="/privacy">Privacy</Link></li>
+                        <li><Link to="/terms">Terms</Link></li>
+                        <li><Link to="/cookies">Cookies</Link></li>
+                        <li><Link to="/sitemap">Sitemap</Link></li>
+                    </ul>
             </div>
         </div>
   )

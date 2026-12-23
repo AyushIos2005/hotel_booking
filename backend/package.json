@@ -6,6 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "db:indexes": "node scripts/sync-indexes.js",
     "dev": "nodemon server.js",
     "smoke": "node scripts/smoke.mjs",
     "test:socket": "node scripts/socket-test.mjs",
